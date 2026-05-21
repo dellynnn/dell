@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Quiz Astronomi & Apollo 11</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial, sans-serif;
+}
+
+body{
+background:linear-gradient(to bottom,#050816,#0b1026,#161b3d);
+color:white;
+overflow:hidden;
+height:100vh;
+}
+
+.stars{
+position:fixed;
+width:100%;
+height:100%;
+overflow:hidden;
+z-index:-1;
+}
+
+.star{
+position:absolute;
+width:2px;
+height:2px;
+background:white;
+border-radius:50%;
+animation:moveStars linear infinite;
+}
+
+@keyframes moveStars{
+from{
+transform:translateY(0);
+}
+to{
+transform:translateY(100vh);
+}
+}
+
+.container{
+width:90%;
+max-width:800px;
+margin:auto;
+margin-top:40px;
+background:rgba(255,255,255,0.08);
+backdrop-filter:blur(10px);
+padding:25px;
+border-radius:20px;
+box-shadow:0 0 25px rgba(0,255,255,0.3);
+text-align:center;
+animation:fadeIn 1s;
+}
+
+@keyframes fadeIn{
+from{
+opacity:0;
+transform:translateY(30px);
+}
+to{
+opacity:1;
+transform:translateY(0);
+}
+}
+
+h1{
+font-size:40px;
+margin-bottom:10px;
+text-shadow:0 0 10px cyan;
+}
+
+.subtitle{
+margin-bottom:20px;
+color:#d0d0ff;
+}
+
+button{
+padding:12px 20px;
+border:none;
+border-radius:10px;
+background:#00bfff;
+color:white;
+font-size:16px;
+cursor:pointer;
+transition:0.3s;
+margin-top:15px;
+}
+
+button:hover{
+transform:scale(1.05);
+background:#0099cc;
+box-shadow:0 0 15px cyan;
+}
+
+.quiz-box{
+display:none;
+}
+
+.question{
+font-size:24px;
+margin:20px 0;
+}
+
+.answers{
+display:flex;
+flex-direction:column;
+gap:15px;
+}
+
+.answer-btn{
+background:rgba(255,255,255,0.1);
+border:2px solid transparent;
+padding:15px;
+border-radius:12px;
+cursor:pointer;
+transition:0.3s;
+}
+
+.answer-btn:hover{
+background:rgba(0,255,255,0.2);
+border-color:cyan;
+transform:translateX(5px);
+}
+
+.correct{
+background:#00cc66 !important;
+}
+
+.wrong{
+background:#cc0033 !important;
+}
+
+.progress-container{
+width:100%;
+height:15px;
+background:#222;
+border-radius:20px;
+overflow:hidden;
+margin-top:20px;
+}
+
+.progress-bar{
+height:100%;
+width:0%;
+background:linear-gradient(to right,cyan,purple);
+transition:0.4s;
+}
+
+.info{
+display:flex;
+justify-content:space-between;
+margin-top:10px;
+font-size:14px;
+}
+
+.result-box{
+display:none;
+}
+
+.score{
+font-size:50px;
+margin:20px 0;
+color:cyan;
+text-shadow:0 0 15px cyan;
+}
+
+.fact{
+margin-top:20px;
+padding:15px;
+background:rgba(255,255,255,0.08);
+border-radius:10px;
+font-size:14px;
+color:#ddd;
+}
+
+.loading{
+position:fixed;
+width:100%;
+height:100%;
+background:black;
+display:flex;
+justify-content:center;
+align-items:center;
+font-size:35px;
+z-index:999;
+animation:loadingOut 3s forwards;
+}
+
+@keyframes loadingOut{
+0%{opacity:1;}
+80%{opacity:1;}
+100%{
+opacity:0;
+visibility:hidden;
+}
+}
+
+@media(max-width:600px){
+h1{
+font-size:28px;
+}
+
+.question{
+font-size:20px;
+}
+}
+</style>
+</head>
+<body>
+
+<div class="loading">
+🚀 Memuat Misi Apollo...
+</div>
+
+<div class="stars" id="stars"></div>
+
+<div class="container">
+
+<div id="start-screen">
+<h1>🌌 Quiz Astronomi & Apollo 11 🚀</h1>
+<p class="subtitle">
+Uji pengetahuanmu tentang luar angkasa!
+</p>
+
+<button onclick="startQuiz()">Mulai Quiz</button>
+</div>
+
+<div class="quiz-box" id="quiz-box">
+
+<div class="info">
+<div>Soal: <span id="question-number">1</span>/10</div>
+<div>⏳ <span id="timer">15</span>s</div>
+</div>
+
+<div class="progress-container">
+<div class="progress-bar" id="progress-bar"></div>
+</div>
+
+<div class="question" id="question"></div>
+
+<div class="answers" id="answers"></div>
+
+<button onclick="nextQuestion()">Next</button>
+
+<div class="fact" id="fact"></div>
+
+</div>
+
+<div class="result-box" id="result-box">
+<h1>🎉 Hasil Quiz 🎉</h1>
+<div class="score" id="score"></div>
+<p id="message"></p>
+
+<button onclick="restartQuiz()">Main Lagi</button>
+</div>
+
+</div>
+
+<script>
+const starsContainer=document.getElementById("stars");
+
+for(let i=0;i<150;i++){
+const star=document.createElement("div");
+star.classList.add("star");
+
+star.style.left=Math.random()*100+"%";
+star.style.top=Math.random()*100+"%";
+star.style.animationDuration=(Math.random()*10+5)+"s";
+
+starsContainer.appendChild(star);
+}
+
+const quizData=[
+{
+question:"Planet terbesar di tata surya adalah?",
+answers:["Mars","Bumi","Jupiter","Venus"],
+correct:2,
+fact:"🪐 Jupiter memiliki badai raksasa bernama Great Red Spot."
+},
+{
+question:"Siapa manusia pertama yang berjalan di bulan?",
+answers:["Buzz Aldrin","Neil Armstrong","Yuri Gagarin","Michael Collins"],
+correct:1,
+fact:"🚀 Neil Armstrong mendarat di bulan pada tahun 1969."
+},
+{
+question:"Apollo 11 mendarat di bulan pada tahun?",
+answers:["1965","1975","1969","1959"],
+correct:2,
+fact:"🌕 Apollo 11 adalah misi pendaratan bulan pertama."
+},
+{
+question:"Planet merah adalah?",
+answers:["Venus","Mars","Saturnus","Neptunus"],
+correct:1,
+fact:"🔴 Mars disebut planet merah karena debu besinya."
+},
+{
+question:"Bintang pusat tata surya adalah?",
+answers:["Polaris","Sirius","Matahari","Alpha Centauri"],
+correct:2,
+fact:"☀️ Matahari adalah bintang aktif."
+},
+{
+question:"Nama roket Apollo 11?",
+answers:["Falcon","Saturn V","Apollo X","Galaxy Rocket"],
+correct:1,
+fact:"🚀 Saturn V adalah salah satu roket terbesar."
+},
+{
+question:"Planet dengan cincin paling terkenal?",
+answers:["Saturnus","Merkurius","Mars","Bumi"],
+correct:0,
+fact:"🪐 Cincin Saturnus terdiri dari es dan batu."
+},
+{
+question:"Galaksi tempat kita tinggal?",
+answers:["Andromeda","Bima Sakti","Nebula","Orion"],
+correct:1,
+fact:"🌌 Bima Sakti memiliki miliaran bintang."
+},
+{
+question:"Siapa pilot modul lunar Apollo 11?",
+answers:["Buzz Aldrin","Neil Armstrong","Michael Collins","Elon Musk"],
+correct:0,
+fact:"👨‍🚀 Buzz Aldrin ikut berjalan di bulan."
+},
+{
+question:"Bulan adalah?",
+answers:["Planet","Bintang","Satelit alami","Asteroid"],
+correct:2,
+fact:"🌕 Bulan mengorbit bumi sekitar 27 hari."
+}
+];
+
+let currentQuestion=0;
+let score=0;
+let timer=15;
+let timerInterval;
+
+const questionEl=document.getElementById("question");
+const answersEl=document.getElementById("answers");
+const questionNumber=document.getElementById("question-number");
+const progressBar=document.getElementById("progress-bar");
+const timerEl=document.getElementById("timer");
+const factEl=document.getElementById("fact");
+
+function startQuiz(){
+document.getElementById("start-screen").style.display="none";
+document.getElementById("quiz-box").style.display="block";
+
+loadQuestion();
+startTimer();
+}
+
+function loadQuestion(){
+
+clearInterval(timerInterval);
+timer=15;
+timerEl.innerText=timer;
+startTimer();
+
+const current=quizData[currentQuestion];
+
+questionEl.innerText=current.question;
+answersEl.innerHTML="";
+factEl.innerHTML=current.fact;
+
+questionNumber.innerText=currentQuestion+1;
+
+progressBar.style.width=
+((currentQuestion)/quizData.length)*100+"%";
+
+current.answers.forEach((answer,index)=>{
+
+const btn=document.createElement("div");
+btn.classList.add("answer-btn");
+btn.innerText=answer;
+
+btn.onclick=()=>selectAnswer(index,btn);
+
+answersEl.appendChild(btn);
+
+});
+}
+
+function selectAnswer(index,btn){
+
+const buttons=document.querySelectorAll(".answer-btn");
+
+buttons.forEach(b=>b.style.pointerEvents="none");
+
+if(index===quizData[currentQuestion].correct){
+btn.classList.add("correct");
+score++;
+playBeep(700);
+}else{
+btn.classList.add("wrong");
+buttons[quizData[currentQuestion].correct]
+.classList.add("correct");
+playBeep(200);
+}
+}
+
+function nextQuestion(){
+
+currentQuestion++;
+
+if(currentQuestion<quizData.length){
+loadQuestion();
+}else{
+showResult();
+}
+}
+
+function showResult(){
+
+document.getElementById("quiz-box").style.display="none";
+document.getElementById("result-box").style.display="block";
+
+document.getElementById("score").innerText=
+score+" / "+quizData.length;
+
+let msg="";
+
+if(score<=4){
+msg="🌑 Pemula Astronomi";
+}else if(score<=7){
+msg="🚀 Penjelajah Antariksa";
+}else{
+msg="🌌 Master Astronomi";
+}
+
+document.getElementById("message").innerText=msg;
+}
+
+function restartQuiz(){
+location.reload();
+}
+
+function startTimer(){
+
+timerInterval=setInterval(()=>{
+
+timer--;
+timerEl.innerText=timer;
+
+if(timer<=0){
+clearInterval(timerInterval);
+nextQuestion();
+}
+
+},1000);
+}
+
+function playBeep(freq){
+
+const audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+
+const oscillator=audioCtx.createOscillator();
+const gainNode=audioCtx.createGain();
+
+oscillator.connect(gainNode);
+gainNode.connect(audioCtx.destination);
+
+oscillator.frequency.value=freq;
+oscillator.type="sine";
+
+oscillator.start();
+
+gainNode.gain.exponentialRampToValueAtTime(
+0.00001,
+audioCtx.currentTime+0.5
+);
+}
+</script>
+
+</body>
+</html>
